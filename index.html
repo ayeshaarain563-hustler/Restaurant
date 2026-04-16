@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EMBER — Fine Dining</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Cinzel:wght@400;600&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream: #f5efe6;
+      --warm-white: #faf7f2;
+      --charcoal: #1a1714;
+      --deep-brown: #2c1f14;
+      --ember: #c84b1f;
+      --gold: #b8924a;
+      --muted: #7a6e64;
+      --border: rgba(184,146,74,0.25);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--charcoal);
+      color: var(--cream);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* Custom cursor */
+    .cursor {
+      position: fixed; width: 10px; height: 10px;
+      background: var(--ember); border-radius: 50%;
+      pointer-events: none; z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s, width 0.3s, height 0.3s, background 0.3s;
+    }
+    .cursor-ring {
+      position: fixed; width: 36px; height: 36px;
+      border: 1px solid rgba(184,146,74,0.6);
+      border-radius: 50%; pointer-events: none; z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.15s ease-out, width 0.3s, height 0.3s, opacity 0.3s;
+    }
+    body:hover .cursor { opacity: 1; }
+
+    /* Nav */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 28px 60px;
+      background: linear-gradient(to bottom, rgba(26,23,20,0.95), transparent);
+      transition: background 0.4s;
+    }
+    nav.scrolled { background: rgba(26,23,20,0.97); padding: 18px 60px; }
+
+    .nav-logo {
+      font-family: 'Cinzel', serif;
+      font-size: 1.5rem; letter-spacing: 0.3em;
+      color: var(--gold); text-decoration: none;
+    }
+    .nav-logo span { color: var(--ember); }
+
+    .nav-links { display: flex; gap: 40px; list-style: none; }
+    .nav-links a {
+      font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--cream); text-decoration: none; opacity: 0.75;
+      transition: opacity 0.3s, color 0.3s;
+    }
+    .nav-links a:hover { opacity: 1; color: var(--gold); }
+
+    .nav-reserve {
+      font-family: 'Cinzel', serif; font-size: 0.68rem;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--charcoal); background: var(--gold);
+      border: none; padding: 12px 24px; cursor: none;
+      transition: background 0.3s;
+    }
+    .nav-reserve:hover { background: var(--ember); color: #fff; }
+
+    /* Hero */
+    .hero {
+      height: 100vh; position: relative;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+
+    .hero-bg {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 60% 50%, rgba(200,75,31,0.12), transparent),
+        radial-gradient(ellipse 50% 40% at 20% 80%, rgba(184,146,74,0.08), transparent),
+        linear-gradient(160deg, #0d0b09 0%, #1a1714 40%, #2c1a0e 100%);
+    }
+
+    /* Animated fire particles */
+    .particles { position: absolute; inset: 0; pointer-events: none; }
+    .particle {
+      position: absolute; bottom: -10px;
+      width: 3px; height: 3px;
+      border-radius: 50%;
+      background: var(--ember);
+      animation: rise linear infinite;
+      opacity: 0;
+    }
+    @keyframes rise {
+      0%   { transform: translateY(0) scale(1); opacity: 0.8; }
+      80%  { opacity: 0.3; }
+      100% { transform: translateY(-80vh) scale(0.2) translateX(var(--drift)); opacity: 0; }
+    }
+
+    .hero-content {
+      text-align: center; position: relative; z-index: 2;
+      animation: heroReveal 1.4s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    @keyframes heroReveal {
+      from { opacity: 0; transform: translateY(40px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-eyebrow {
+      font-size: 0.7rem; letter-spacing: 0.4em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 24px;
+      animation: heroReveal 1.4s 0.1s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    .hero-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(5rem, 14vw, 11rem);
+      line-height: 0.9; letter-spacing: 0.05em;
+      color: var(--cream);
+      animation: heroReveal 1.4s 0.2s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    .hero-title .fire { color: var(--ember); }
+
+    .hero-tagline {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic; font-size: 1.4rem;
+      color: var(--muted); margin-top: 20px;
+      animation: heroReveal 1.4s 0.3s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    .hero-cta {
+      display: inline-flex; gap: 16px; margin-top: 48px;
+      animation: heroReveal 1.4s 0.4s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    .btn-primary {
+      font-family: 'Cinzel', serif; font-size: 0.68rem;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      background: var(--ember); color: #fff;
+      border: none; padding: 16px 36px; cursor: none;
+      transition: background 0.3s, transform 0.2s;
+    }
+    .btn-primary:hover { background: #a83a10; transform: translateY(-2px); }
+    .btn-outline {
+      font-family: 'Cinzel', serif; font-size: 0.68rem;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      background: transparent; color: var(--gold);
+      border: 1px solid var(--gold);
+      padding: 16px 36px; cursor: none;
+      transition: background 0.3s, color 0.3s;
+    }
+    .btn-outline:hover { background: var(--gold); color: var(--charcoal); }
+
+    .hero-scroll {
+      position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      opacity: 0.5; font-size: 0.62rem; letter-spacing: 0.3em; text-transform: uppercase;
+      animation: bounce 2s infinite;
+    }
+    .hero-scroll::after {
+      content: ''; display: block; width: 1px; height: 50px;
+      background: linear-gradient(to bottom, var(--gold), transparent);
+    }
+    @keyframes bounce { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(6px)} }
+
+    /* Divider */
+    .divider {
+      display: flex; align-items: center; gap: 20px;
+      padding: 0 60px; margin: 0 auto; max-width: 900px;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(to right, transparent, var(--border));
+    }
+    .divider::after { background: linear-gradient(to left, transparent, var(--border)); }
+    .divider-icon { color: var(--gold); font-size: 1.2rem; }
+
+    /* Section shared */
+    section { padding: 120px 60px; }
+
+    .section-label {
+      font-size: 0.65rem; letter-spacing: 0.4em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 12px;
+    }
+    .section-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      line-height: 1.1; color: var(--cream);
+    }
+    .section-subtitle {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic; font-size: 1.15rem;
+      color: var(--muted); margin-top: 12px; line-height: 1.7;
+    }
+
+    /* About */
+    .about {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 80px;
+      align-items: center; max-width: 1200px; margin: 0 auto;
+    }
+    .about-image {
+      position: relative; aspect-ratio: 4/5; overflow: hidden;
+    }
+    .about-image-inner {
+      width: 100%; height: 100%;
+      background:
+        radial-gradient(ellipse at 40% 60%, rgba(200,75,31,0.25), transparent 60%),
+        linear-gradient(135deg, #2c1a0e, #1a1714);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 6rem; opacity: 0.6;
+    }
+    .about-image::before {
+      content: ''; position: absolute; inset: -1px;
+      border: 1px solid var(--border); z-index: 1;
+    }
+    .about-image::after {
+      content: ''; position: absolute; top: 16px; left: 16px;
+      right: -16px; bottom: -16px;
+      border: 1px solid rgba(184,146,74,0.12);
+    }
+    .about-stats {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 48px;
+    }
+    .stat { border-left: 1px solid var(--border); padding-left: 20px; }
+    .stat-number {
+      font-family: 'Cinzel', serif; font-size: 2.4rem;
+      color: var(--gold); line-height: 1;
+    }
+    .stat-label { font-size: 0.7rem; letter-spacing: 0.15em; color: var(--muted); margin-top: 4px; }
+
+    /* Menu */
+    .menu-section { background: var(--deep-brown); }
+    .menu-header { text-align: center; max-width: 600px; margin: 0 auto 80px; }
+    .menu-tabs {
+      display: flex; justify-content: center; gap: 0; margin-bottom: 60px;
+      border: 1px solid var(--border);
+      width: fit-content; margin: 0 auto 60px;
+    }
+    .tab {
+      font-family: 'Cinzel', serif; font-size: 0.68rem;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      background: none; border: none; color: var(--muted);
+      padding: 14px 32px; cursor: none;
+      transition: background 0.3s, color 0.3s;
+      border-right: 1px solid var(--border);
+    }
+    .tab:last-child { border-right: none; }
+    .tab.active { background: var(--ember); color: #fff; }
+    .tab:hover:not(.active) { background: rgba(255,255,255,0.04); color: var(--cream); }
+
+    .menu-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+      background: var(--border); max-width: 1100px; margin: 0 auto;
+    }
+    .menu-item {
+      background: var(--deep-brown); padding: 36px 40px;
+      display: flex; justify-content: space-between; align-items: start; gap: 20px;
+      transition: background 0.3s;
+    }
+    .menu-item:hover { background: rgba(200,75,31,0.06); }
+    .menu-item-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.2rem; color: var(--cream); margin-bottom: 6px;
+    }
+    .menu-item-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.6; }
+    .menu-item-price {
+      font-family: 'Cinzel', serif; font-size: 1rem;
+      color: var(--gold); white-space: nowrap; flex-shrink: 0;
+    }
+    .menu-category { display: none; }
+    .menu-category.active { display: contents; }
+
+    /* Chef */
+    .chef-section {
+      display: grid; grid-template-columns: 5fr 4fr;
+      gap: 80px; align-items: center; max-width: 1200px; margin: 0 auto;
+    }
+    .chef-quote {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.8rem, 3vw, 2.6rem); font-style: italic;
+      line-height: 1.4; color: var(--cream);
+    }
+    .chef-quote::before { content: '\201C'; color: var(--ember); font-size: 4rem; line-height: 0; vertical-align: -1rem; margin-right: 8px; }
+    .chef-name {
+      font-family: 'Cinzel', serif; font-size: 0.9rem;
+      letter-spacing: 0.15em; color: var(--gold); margin-top: 32px;
+    }
+    .chef-title { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.1em; margin-top: 4px; }
+    .chef-portrait {
+      aspect-ratio: 3/4; overflow: hidden; position: relative;
+      background: linear-gradient(135deg, #2c1a0e 0%, #1a1714 50%, #0d0b09 100%);
+      display: flex; align-items: center; justify-content: center; font-size: 8rem;
+    }
+    .chef-portrait::after {
+      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 40%;
+      background: linear-gradient(to top, rgba(26,23,20,0.6), transparent);
+    }
+
+    /* Reservations */
+    .reservation-section {
+      background: linear-gradient(135deg, #0d0b09 0%, #1a1714 60%, #2c1a0e 100%);
+      text-align: center;
+    }
+    .reservation-section .section-title { margin-bottom: 12px; }
+    .reservation-form {
+      display: grid; grid-template-columns: repeat(4, 1fr) auto;
+      gap: 0; margin: 52px auto 0;
+      max-width: 1000px; border: 1px solid var(--border);
+    }
+    .form-group {
+      display: flex; flex-direction: column;
+      border-right: 1px solid var(--border);
+    }
+    .form-group:last-child { border-right: none; }
+    .form-label {
+      font-size: 0.6rem; letter-spacing: 0.3em; text-transform: uppercase;
+      color: var(--gold); padding: 16px 20px 4px;
+    }
+    .form-input, .form-select {
+      background: none; border: none; outline: none;
+      color: var(--cream); font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem; padding: 4px 20px 16px;
+      cursor: none; width: 100%;
+    }
+    .form-select option { background: var(--charcoal); }
+    .form-submit {
+      font-family: 'Cinzel', serif; font-size: 0.68rem;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      background: var(--ember); color: #fff;
+      border: none; padding: 0 36px; cursor: none;
+      transition: background 0.3s; white-space: nowrap;
+    }
+    .form-submit:hover { background: #a83a10; }
+
+    /* Contact / Footer */
+    footer {
+      background: #0d0b09; padding: 80px 60px 40px;
+    }
+    .footer-top {
+      display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 60px;
+      padding-bottom: 60px; border-bottom: 1px solid var(--border);
+    }
+    .footer-brand .nav-logo { font-size: 1.8rem; display: block; margin-bottom: 16px; }
+    .footer-brand p { font-size: 0.82rem; color: var(--muted); line-height: 1.8; max-width: 260px; }
+    .footer-col h4 {
+      font-family: 'Cinzel', serif; font-size: 0.68rem;
+      letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold);
+      margin-bottom: 20px;
+    }
+    .footer-col ul { list-style: none; }
+    .footer-col li {
+      font-size: 0.82rem; color: var(--muted);
+      margin-bottom: 10px; line-height: 1.5;
+    }
+    .footer-col a { color: var(--muted); text-decoration: none; transition: color 0.3s; }
+    .footer-col a:hover { color: var(--gold); }
+    .footer-bottom {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 32px;
+    }
+    .footer-copy { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.05em; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 40px; right: 40px; z-index: 200;
+      background: var(--deep-brown); border: 1px solid var(--gold);
+      padding: 20px 28px; min-width: 280px;
+      font-size: 0.85rem; color: var(--cream);
+      transform: translateY(100px); opacity: 0;
+      transition: all 0.4s cubic-bezier(0.16,1,0.3,1);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast strong { color: var(--gold); font-family: 'Cinzel', serif; display: block; margin-bottom: 4px; }
+
+    /* Scroll reveal */
+    .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.8s ease, transform 0.8s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 900px) {
+      nav { padding: 20px 24px; }
+      .nav-links { display: none; }
+      section { padding: 80px 24px; }
+      .about { grid-template-columns: 1fr; }
+      .about-image { aspect-ratio: 16/9; }
+      .menu-grid { grid-template-columns: 1fr; }
+      .chef-section { grid-template-columns: 1fr; }
+      .reservation-form { grid-template-columns: 1fr 1fr; }
+      .form-submit { grid-column: span 2; padding: 20px; }
+      .footer-top { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Custom Cursor -->
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <!-- Navigation -->
+  <nav id="navbar">
+    <a href="#" class="nav-logo">EMB<span>E</span>R</a>
+    <ul class="nav-links">
+      <li><a href="#about">Our Story</a></li>
+      <li><a href="#menu">Menu</a></li>
+      <li><a href="#chef">Chef</a></li>
+      <li><a href="#reserve">Reserve</a></li>
+    </ul>
+    <button class="nav-reserve" onclick="scrollToReserve()">Reserve a Table</button>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero" id="home">
+    <div class="hero-bg"></div>
+    <div class="particles" id="particles"></div>
+    <div class="hero-content">
+      <p class="hero-eyebrow">Est. 2019 · New York</p>
+      <h1 class="hero-title">EMB<span class="fire">E</span>R</h1>
+      <p class="hero-tagline">Where fire meets flavour</p>
+      <div class="hero-cta">
+        <button class="btn-primary" onclick="scrollToReserve()">Reserve Tonight</button>
+        <button class="btn-outline" onclick="document.getElementById('menu').scrollIntoView({behavior:'smooth'})">View Menu</button>
+      </div>
+    </div>
+    <div class="hero-scroll">Scroll</div>
+  </section>
+
+  <!-- About -->
+  <section id="about" style="padding: 120px 60px;">
+    <div class="about">
+      <div class="about-image reveal">
+        <div class="about-image-inner">🔥</div>
+      </div>
+      <div class="reveal">
+        <p class="section-label">Our Story</p>
+        <h2 class="section-title">Born from the ancient art of live fire</h2>
+        <p class="section-subtitle">Every dish at Ember begins with flame. We believe the most honest cooking happens when wood, heat, and instinct converge — creating flavours no oven can replicate.</p>
+        <p style="font-size:0.85rem; color:var(--muted); margin-top:20px; line-height:1.8;">
+          Nestled in the heart of the West Village, Ember has earned its reputation as a sanctuary for those who seek food that is elemental, honest, and alive. Our open hearth — imported from Portugal — is the soul of every plate.
+        </p>
+        <div class="about-stats">
+          <div class="stat">
+            <div class="stat-number">3</div>
+            <div class="stat-label">Michelin Stars</div>
+          </div>
+          <div class="stat">
+            <div class="stat-number">12</div>
+            <div class="stat-label">Course Tasting Menu</div>
+          </div>
+          <div class="stat">
+            <div class="stat-number">800°</div>
+            <div class="stat-label">Hearth Temperature</div>
+          </div>
+          <div class="stat">
+            <div class="stat-number">48</div>
+            <div class="stat-label">Seats, Nightly</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Menu -->
+  <section id="menu" class="menu-section">
+    <div class="menu-header reveal">
+      <p class="section-label">Seasonal Selection</p>
+      <h2 class="section-title">The Menu</h2>
+      <p class="section-subtitle">Sourced daily. Cooked with fire. Served with intention.</p>
+    </div>
+
+    <div class="menu-tabs reveal">
+      <button class="tab active" onclick="switchTab(this,'starters')">Starters</button>
+      <button class="tab" onclick="switchTab(this,'mains')">Mains</button>
+      <button class="tab" onclick="switchTab(this,'desserts')">Desserts</button>
+      <button class="tab" onclick="switchTab(this,'drinks')">Drinks</button>
+    </div>
+
+    <div class="menu-grid reveal" id="menuGrid">
+      <!-- Starters -->
+      <div class="menu-category active" id="starters">
+        <div class="menu-item">
+          <div><div class="menu-item-name">Ember-Roasted Beetroot</div><div class="menu-item-desc">Wood-fired beet, whipped goat curd, walnut soil, aged balsamic</div></div>
+          <div class="menu-item-price">$24</div>
+        </div>
+        <div class="menu-item">
+          <div><div class="menu-item-name">Bone Marrow Crostini</div><div class="menu-item-desc">Slow-roasted marrow, pickled shallots, chimichurri, sourdough</div></div>
+          <div class="menu-item-price">$28</div>
+        </div>
+        <div class="menu-item">
+          <div><div class="menu-item-name">Octopus à la Brasa</div><div class="menu-item-desc">Charred octopus, smoked paprika aioli, crispy capers, citrus</div></div>
+          <div class="menu-item-price">$34</div>
+        </div>
+        <div class="menu-item">
+          <div><div class="menu-item-name">Heirloom Tomato Crudo</div><div class="menu-item-desc">Seasonal tomatoes, burrata, basil oil, flaked salt, grilled bread</div></div>
+          <div class="menu-item-price">$22</div>
+        </div>
+      </div>
+      <!-- Mains -->
+      <div class="menu-category" id="mains">
+        <div class="menu-item">
+          <div><div class="menu-item-name">Dry-Aged Côte de Bœuf</div><div class="menu-item-desc">45-day aged prime rib, roasted marrow butter, ember shallots</div></div>
+          <div class="menu-item-price">$78</div>
+        </div>
+        <div class="menu-item">
+          <div><div class="menu-item-name">Whole Roasted Sea Bass</div><div class="menu-item-desc">Salt-crust baked, fennel & herb beurre blanc, charred lemon</div></div>
+          <div class="menu-item-price">$62</div>
+        </div>
+        <div class="menu-item">
+          <div><div class="menu-item-name">Heritage Pork Chop</div><div class="menu-item-desc">Fire-roasted Iberico, stone fruit chutney, mustard greens, jus</div></div>
+          <div class="menu-item-price">$54</div>
+        </div>
+        <div class="menu-item">
+          <div><div class="menu-item-name">Wild Mushroom Risotto</div><div class="menu-item-desc">Porcini, truffle, aged parmesan, smoked cream, micro herbs</div></div>
+          <div class="menu-item-price">$48</div>
+        </div>
+      </div>
+      <!-- Desserts -->
+      <div class="menu-category" id="desserts">
+        <div class="menu-item">
+          <div><div class="menu-item-name">Burnt Caramel Tart</div><div class="menu-item-desc">Dark caramel, fleur de sel, Tahitian vanilla bean ice cream</div></div>
+          <div class="menu-item-price">$18</div>
+        </div>
+        <div class="menu-item">
+          <div><div class="menu-item-name">Chocolate & Ember</div><div class="menu-item-desc">70% Valrhona, smoked ganache, ash meringue, espresso soil</div></div>
+          <div class="menu-item-price">$20</div>
+        </div>
+        <div class="menu-item">
+          <div><div class="menu-item-name">Stone Fruit Pavlova</div><div class="menu-item-desc">Seasonal stone fruits, whipped cream, rosewater, toasted almonds</div></div>
+          <div class="menu-item-price">$16</div>
+        </div>
+        <div class="menu-item">
+          <div><div class="menu-item-name">Cheese Selection</div><div class="menu-item-desc">Three artisan cheeses, honeycomb, quince paste, house crackers</div></div>
+          <div class="menu-item-price">$24</div>
+        </div>
+      </div>
+      <!-- Drinks -->
+      <div class="menu-category" id="drinks">
+        <div class="menu-item">
+          <div><div class="menu-item-name">Smoky Negroni</div><div class="menu-item-desc">Mezcal, Campari, sweet vermouth, smoked orange peel</div></div>
+          <div class="menu-item-price">$22</div>
+        </div>
+        <div class="menu-item">
+          <div><div class="menu-item-name">Ember Old Fashioned</div><div class="menu-item-desc">Char-infused bourbon, demerara, Angostura, scorched cherry</div></div>
+          <div class="menu-item-price">$24</div>
+        </div>
+        <div class="menu-item">
+          <div><div class="menu-item-name">Natural Wine Selection</div><div class="menu-item-desc">Curated cellar of biodynamic & natural producers, glass or bottle</div></div>
+          <div class="menu-item-price">$18+</div>
+        </div>
+        <div class="menu-item">
+          <div><div class="menu-item-name">Non-Alcoholic Pairing</div><div class="menu-item-desc">Fermented shrubs, pressed juices, botanical infusions</div></div>
+          <div class="menu-item-price">$14</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Chef -->
+  <section id="chef" style="padding: 120px 60px; background: var(--charcoal);">
+    <div class="chef-section">
+      <div class="reveal">
+        <p class="section-label">The Kitchen</p>
+        <blockquote class="chef-quote">
+          Fire doesn't lie. It strips everything down to what matters — the quality of the ingredient, the respect of the cook, the honesty of the moment.
+        </blockquote>
+        <div class="chef-name">ELENA MARCHETTI</div>
+        <div class="chef-title">Executive Chef & Founder</div>
+        <p style="font-size:0.82rem; color:var(--muted); margin-top:20px; line-height:1.8; max-width:500px;">
+          Trained in Naples, refined in Noma's kitchens, and tempered by years over open fire across Basque Country — Elena brings a fearless precision to every dish. Her philosophy: the flame reveals truth.
+        </p>
+      </div>
+      <div class="chef-portrait reveal" style="opacity:0.7;">👨‍🍳</div>
+    </div>
+  </section>
+
+  <!-- Reservations -->
+  <section id="reserve" class="reservation-section">
+    <div class="reveal">
+      <p class="section-label">Book Your Evening</p>
+      <h2 class="section-title">Reserve a Table</h2>
+      <p class="section-subtitle">Dinner served Wednesday through Sunday, 6pm–10pm</p>
+    </div>
+    <div class="reservation-form reveal">
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input type="date" class="form-input" id="resDate" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Time</label>
+        <select class="form-select" id="resTime">
+          <option>6:00 PM</option>
+          <option>6:30 PM</option>
+          <option>7:00 PM</option>
+          <option>7:30 PM</option>
+          <option>8:00 PM</option>
+          <option>8:30 PM</option>
+          <option>9:00 PM</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Guests</label>
+        <select class="form-select" id="resGuests">
+          <option>1 Guest</option>
+          <option>2 Guests</option>
+          <option>3 Guests</option>
+          <option>4 Guests</option>
+          <option>5+ Guests</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Name</label>
+        <input type="text" class="form-input" id="resName" placeholder="Your name" />
+      </div>
+      <button class="form-submit" onclick="handleReservation()">Confirm →</button>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="#" class="nav-logo">EMB<span>E</span>R</a>
+        <p>A temple of fire and flavour in the West Village. Thoughtful sourcing, elemental cooking, unforgettable evenings.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Visit</h4>
+        <ul>
+          <li>142 Bleecker Street</li>
+          <li>West Village, NY 10012</li>
+          <li style="margin-top:12px;"><a href="#">Get Directions</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Hours</h4>
+        <ul>
+          <li>Wed – Fri: 6 – 10 PM</li>
+          <li>Sat – Sun: 5:30 – 10:30 PM</li>
+          <li>Mon – Tue: Closed</li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="tel:+12125550142">(212) 555-0142</a></li>
+          <li><a href="mailto:hello@embernyc.com">hello@embernyc.com</a></li>
+          <li style="margin-top:12px;"><a href="#">Instagram</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-copy">© 2026 Ember Restaurant. All rights reserved.</div>
+      <div class="footer-copy">Designed with fire ♦ New York</div>
+    </div>
+  </footer>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <strong>Reservation Confirmed</strong>
+    <span id="toastMsg">Your table is waiting.</span>
+  </div>
+
+  <script>
+    // ── Custom Cursor ──
+    const cursor = document.getElementById('cursor');
+    const ring = document.getElementById('cursorRing');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    function animCursor() {
+      cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
+      rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+      requestAnimationFrame(animCursor);
+    }
+    animCursor();
+    document.querySelectorAll('a,button,input,select').forEach(el => {
+      el.addEventListener('mouseenter', () => { cursor.style.width = '20px'; cursor.style.height = '20px'; ring.style.width = '50px'; ring.style.height = '50px'; });
+      el.addEventListener('mouseleave', () => { cursor.style.width = '10px'; cursor.style.height = '10px'; ring.style.width = '36px'; ring.style.height = '36px'; });
+    });
+
+    // ── Fire Particles ──
+    const particlesContainer = document.getElementById('particles');
+    for (let i = 0; i < 35; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const x = Math.random() * 100;
+      const dur = 4 + Math.random() * 6;
+      const delay = Math.random() * 8;
+      const drift = (Math.random() - 0.5) * 80 + 'px';
+      const size = 1 + Math.random() * 3;
+      p.style.cssText = `left:${x}%;width:${size}px;height:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;--drift:${drift};background:${Math.random()>0.5?'#c84b1f':'#b8924a'}`;
+      particlesContainer.appendChild(p);
+    }
+
+    // ── Navbar scroll ──
+    const nav = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      nav.classList.toggle('scrolled', window.scrollY > 60);
+    });
+
+    // ── Menu Tabs ──
+    function switchTab(btn, category) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.menu-category').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(category).classList.add('active');
+    }
+
+    // ── Reservation ──
+    function handleReservation() {
+      const name = document.getElementById('resName').value.trim();
+      const date = document.getElementById('resDate').value;
+      const time = document.getElementById('resTime').value;
+      const guests = document.getElementById('resGuests').value;
+      if (!name || !date) { showToast('Please fill in your name and date.', false); return; }
+      const formatted = new Date(date).toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+      showToast(`${name} · ${formatted} at ${time} for ${guests}`, true);
+    }
+
+    function showToast(msg, success) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.textContent = msg;
+      toast.querySelector('strong').textContent = success ? 'Reservation Confirmed' : 'Missing Details';
+      toast.style.borderColor = success ? 'var(--gold)' : 'var(--ember)';
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 4000);
+    }
+
+    function scrollToReserve() {
+      document.getElementById('reserve').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // ── Scroll Reveal ──
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); } });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // ── Set min date ──
+    document.getElementById('resDate').min = new Date().toISOString().split('T')[0];
+  </script>
+</body>
+</html>
